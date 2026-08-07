@@ -1,0 +1,22 @@
+package model
+
+import constants.PlayerToken
+
+enum class AiPersonality {
+    AGGRESSIVE,
+    CONSERVATIVE,
+    BALANCED
+}
+
+data class Player(
+    val name: String,
+    val token: PlayerToken,
+    val isAi: Boolean = true,
+    var cash: Int = 1500,
+    val properties: MutableList<Card> = mutableListOf(),
+    var position: Int = 0,
+    var inJail: Boolean = false,
+    var jailCards: Int = 0,
+    var jailTurns: Int = 0,
+    val personality: AiPersonality = AiPersonality.BALANCED
+)
