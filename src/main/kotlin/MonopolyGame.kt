@@ -142,6 +142,14 @@ class MonopolyGame {
     }
 
     private fun playTurn(player: Player) {
+        if (player.isAi) {
+            val oldPers = player.personality
+            val newPers = determineAdaptivePersonality(player)
+            if (newPers != oldPers) {
+                player.personality = newPers
+            }
+        }
+
         if (player != lastPlayer) {
             consecutiveDoubles = 0
             lastPlayer = player
@@ -1814,5 +1822,30 @@ class MonopolyGame {
             }
             println("Invalid selection. Please choose a number from 1 to ${constants.BoardTheme.values().size}.")
         }
+    }
+
+    private fun determineAdaptivePersonality(player: Player): model.AiPersonality {
+        if (player.cash < 200) {
+            return model.AiPersonality.CONSERVATIVE
+        }
+        val activePlayers = turnManager.activePlayers()
+        if (activePlayers.size == 2) {
+            val opponent = activePlayers.first { it != player }
+            val myNet = player.cash + player.properties.sumOf { it.price } + player.properties.sumOf { it.buildingCount * getHouseCost(it) }
+            val oppNet = opponent.cash + opponent.properties.sumOf { it.price } + opponent.properties.sumOf { it.buildingCount * getHouseCost(it) }
+            return if (myNet < oppNet) {
+                model.AiPersonality.AGGRESSIVE
+            } else {
+                model.AiPersonality.CONSERVATIVE
+            }
+        }
+        val hasMonopoly = cards.any { c ->
+            val siblings = cards.filter { it.cardSetType == c.cardSetType }
+            siblings.all { it.owner == player }
+        }
+        if (hasMonopoly && player.cash > 300) {
+            return model.AiPersonality.AGGRESSIVE
+        }
+        return player.originalPersonality
     }
 }

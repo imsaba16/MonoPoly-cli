@@ -18,7 +18,8 @@ data class Player(
     var inJail: Boolean = false,
     var jailCards: Int = 0,
     var jailTurns: Int = 0,
-    val personality: AiPersonality = AiPersonality.BALANCED,
+    var personality: AiPersonality = AiPersonality.BALANCED,
+    val originalPersonality: AiPersonality = personality,
     
     // Custom highlight coloring
     var customColor: String = "\u001b[0m",
