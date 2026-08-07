@@ -142,6 +142,7 @@ class MonopolyGame {
     }
 
     private fun playTurn(player: Player) {
+        clearScreen(player)
         if (player.isAi) {
             val oldPers = player.personality
             val newPers = determineAdaptivePersonality(player)
@@ -1774,6 +1775,21 @@ class MonopolyGame {
     private val Player.coloredName: String
         get() = "${this.customColor}${this.name}${Color.RESET}"
 
+    private fun stripAnsi(text: String): String {
+        return text.replace(Regex("\u001b\\[[;\\d]*[ -/]*[@-~]"), "")
+    }
+
+    private fun clearScreen(player: Player) {
+        if (player.supportsAnsi) {
+            if (player.connection.socket != null) {
+                player.connection.send("\u001b[2J\u001b[H")
+            } else {
+                kotlin.io.print("\u001b[2J\u001b[H")
+                System.out.flush()
+            }
+        }
+    }
+
     private fun println(message: Any?) {
         var str = message?.toString() ?: ""
         for (p in players) {
@@ -1783,12 +1799,16 @@ class MonopolyGame {
         }
         for (p in players) {
             if (p.connection.socket != null) {
-                p.connection.send(str)
+                val out = if (p.supportsAnsi) str else stripAnsi(str)
+                p.connection.send(out)
             }
         }
+        val hostPlayer = players.firstOrNull { !it.isAi && it.connection.socket == null }
+        val localStr = if (hostPlayer != null && !hostPlayer.supportsAnsi) stripAnsi(str) else str
+
         val isAi = try { turnManager.currentPlayer.isAi } catch(e: Exception) { false }
-        if (isAi && str.isNotEmpty() && !str.startsWith("\r")) {
-            for (char in str) {
+        if (isAi && localStr.isNotEmpty() && !localStr.startsWith("\r")) {
+            for (char in localStr) {
                 kotlin.io.print(char)
                 System.out.flush()
                 Thread.sleep(8)
@@ -1796,7 +1816,7 @@ class MonopolyGame {
             kotlin.io.println()
             Thread.sleep(150)
         } else {
-            kotlin.io.println(str)
+            kotlin.io.println(localStr)
         }
     }
 

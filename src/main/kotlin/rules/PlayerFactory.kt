@@ -42,6 +42,7 @@ class PlayerFactory {
         val name = readln().trim()
         val token = chooseToken(PlayerToken.entries.toMutableList())
         val color = chooseColor(emptyList())
+        val supportsAnsi = chooseAnsiSupport()
 
         println("\nEnter number of AI opponents (1 to 5):")
         var aiCount = 3
@@ -56,7 +57,7 @@ class PlayerFactory {
         }
 
         val players = mutableListOf<Player>()
-        players += Player(name = name, token = token, isAi = false, customColor = color)
+        players += Player(name = name, token = token, isAi = false, customColor = color, supportsAnsi = supportsAnsi)
 
         val availableTokens = PlayerToken.entries.toMutableList()
         availableTokens.remove(token)
@@ -72,7 +73,8 @@ class PlayerFactory {
                 token = availableTokens.removeAt((availableTokens.indices).random()),
                 isAi = true,
                 personality = personality,
-                customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m"
+                customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m",
+                supportsAnsi = true // AIs can parse formatting/handling internally
             )
         }
 
@@ -105,8 +107,9 @@ class PlayerFactory {
             availableTokens.remove(token)
             val color = chooseColor(chosenColors)
             chosenColors.add(color)
+            val supportsAnsi = chooseAnsiSupport()
 
-            players += Player(name = name, token = token, isAi = false, customColor = color)
+            players += Player(name = name, token = token, isAi = false, customColor = color, supportsAnsi = supportsAnsi)
         }
 
         println("\nEnter number of AI opponents (0 to ${6 - humanCount}):")
@@ -135,7 +138,8 @@ class PlayerFactory {
                 token = availableTokens.removeAt((availableTokens.indices).random()),
                 isAi = true,
                 personality = personality,
-                customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m"
+                customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m",
+                supportsAnsi = true
             )
         }
 
@@ -204,8 +208,9 @@ class PlayerFactory {
         availableTokens.remove(hostToken)
         val hostColor = chooseColor(chosenColors)
         chosenColors.add(hostColor)
+        val hostAnsi = chooseAnsiSupport()
 
-        players += Player(name = hostName, token = hostToken, isAi = false, customColor = hostColor)
+        players += Player(name = hostName, token = hostToken, isAi = false, customColor = hostColor, supportsAnsi = hostAnsi)
 
         val serverSocket = ServerSocket(5050)
         
@@ -222,6 +227,21 @@ class PlayerFactory {
             conn.send("Enter name:")
             conn.send("[READ]")
             val name = conn.read().trim()
+
+            conn.send("Does your terminal support colors/clear screens? (Y/N)")
+            var clientAnsi = true
+            while (true) {
+                conn.send("[READ]")
+                val ans = conn.read().trim().lowercase()
+                if (ans.startsWith("y")) {
+                    clientAnsi = true
+                    break
+                } else if (ans.startsWith("n")) {
+                    clientAnsi = false
+                    break
+                }
+                conn.send("Please enter Y or N.")
+            }
 
             conn.send("Choose your token:")
             availableTokens.forEachIndexed { index, token ->
@@ -270,7 +290,8 @@ class PlayerFactory {
                 token = remoteToken,
                 isAi = false,
                 customColor = remoteColor,
-                connection = conn
+                connection = conn,
+                supportsAnsi = clientAnsi
             )
         }
 
@@ -286,7 +307,8 @@ class PlayerFactory {
                     token = availableTokens.removeAt((availableTokens.indices).random()),
                     isAi = true,
                     personality = personality,
-                    customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m"
+                    customColor = colorsPool.removeFirstOrNull() ?: "\u001b[0m",
+                    supportsAnsi = true
                 )
             }
         }
@@ -356,6 +378,17 @@ class PlayerFactory {
                 return filtered[choice - 1].first
             }
             println("Invalid choice.")
+        }
+    }
+
+    private fun chooseAnsiSupport(): Boolean {
+        println("Does your terminal support colors/clear screens? (Y/N)")
+        while (true) {
+            print("> ")
+            val ans = readln().trim().lowercase()
+            if (ans.startsWith("y")) return true
+            if (ans.startsWith("n")) return false
+            println("Please enter Y or N.")
         }
     }
 

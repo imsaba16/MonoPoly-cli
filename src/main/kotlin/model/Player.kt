@@ -33,5 +33,8 @@ data class Player(
     var statsPropertiesMortgaged: Int = 0,
 
     // Networking
-    var connection: PlayerConnection = PlayerConnection()
+    var connection: PlayerConnection = PlayerConnection(),
+    
+    // UI Capabilities
+    var supportsAnsi: Boolean = true
 )
