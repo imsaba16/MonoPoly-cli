@@ -1002,10 +1002,11 @@ class MonopolyGame {
     }
 
     private fun printBoardStatus() {
-        println()
-        println("${Color.HEADER}==================== BOARD STATUS ====================${Color.RESET}")
-        println("Bank Inventory: Houses Left: ${Color.BOLD}$bankHouses${Color.RESET} | Hotels Left: ${Color.BOLD}$bankHotels${Color.RESET}")
-        println("${Color.HEADER}------------------------------------------------------${Color.RESET}")
+        val sb = StringBuilder()
+        sb.append("\n")
+        sb.append("${Color.HEADER}==================== BOARD STATUS ====================${Color.RESET}\n")
+        sb.append("Bank Inventory: Houses Left: ${Color.BOLD}$bankHouses${Color.RESET} | Hotels Left: ${Color.BOLD}$bankHotels${Color.RESET}\n")
+        sb.append("${Color.HEADER}------------------------------------------------------${Color.RESET}\n")
         for (p in turnManager.activePlayers()) {
             val tokenStr = "${Color.BOLD}${p.token}${Color.RESET}"
             val cashStr = "${Color.CASH}$${p.cash}${Color.RESET}"
@@ -1013,11 +1014,11 @@ class MonopolyGame {
             val netWorthStr = "${Color.GOLD}$${netWorth}${Color.RESET}"
             val jailStr = if (p.inJail) " ${Color.ALERT}[IN JAIL ⛓️]${Color.RESET}" else ""
             val cardsStr = if (p.jailCards > 0) " (Jail Cards: ${p.jailCards})" else ""
-            println("• ${Color.BOLD}${p.name}${Color.RESET} (Token: $tokenStr) | Cash: $cashStr | Net Worth: $netWorthStr | Position: ${p.position}$jailStr$cardsStr")
+            sb.append("• ${Color.BOLD}${p.name}${Color.RESET} (Token: $tokenStr) | Cash: $cashStr | Net Worth: $netWorthStr | Position: ${p.position}$jailStr$cardsStr\n")
             if (p.properties.isEmpty()) {
-                println("  ${Color.MUTED}No properties owned.${Color.RESET}")
+                sb.append("  ${Color.MUTED}No properties owned.${Color.RESET}\n")
             } else {
-                print("  Properties: ")
+                sb.append("  Properties: ")
                 val propList = p.properties.map { card ->
                     val color = Color.forGroup(card.cardSetType)
                     val maxBuildings = if (isShortGame) 4 else 5
@@ -1029,10 +1030,11 @@ class MonopolyGame {
                     }
                     "${color}${card.name}${Color.RESET}$buildings$status"
                 }
-                println(propList.joinToString(", "))
+                sb.append(propList.joinToString(", ") + "\n")
             }
-            println("${Color.HEADER}------------------------------------------------------${Color.RESET}")
+            sb.append("${Color.HEADER}------------------------------------------------------${Color.RESET}\n")
         }
+        println(sb.toString().trimEnd())
     }
 
     private fun runHumanMortgageMenu(player: Player) {
@@ -1820,7 +1822,17 @@ class MonopolyGame {
         if (player.connection.socket != null) {
             player.connection.send("[READ]")
         }
-        return player.connection.read()
+        val input = player.connection.read()
+        if (player.connection.isDisconnected && !player.isAi) {
+            player.isAi = true
+            // Assign default personality if they were human
+            player.personality = model.AiPersonality.BALANCED
+            println("\n📢 ${player.name} disconnected! An AI has taken over their controls.")
+            try {
+                player.connection.socket?.close()
+            } catch (e: Exception) {}
+        }
+        return input
     }
 
     private fun determineTurnOrder() {

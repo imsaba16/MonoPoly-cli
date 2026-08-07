@@ -12,7 +12,7 @@ enum class AiPersonality {
 data class Player(
     val name: String,
     val token: PlayerToken,
-    val isAi: Boolean = true,
+    var isAi: Boolean = true,
     var cash: Int = 1500,
     val properties: MutableList<Card> = mutableListOf(),
     var position: Int = 0,

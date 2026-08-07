@@ -166,7 +166,7 @@ class PlayerFactory {
         val localIp = getLocalIpAddress()
         println("\nHosting LAN Server...")
         println("Local IP Address: \u001b[1m$localIp\u001b[0m")
-        println("Port: 5000")
+        println("Port: 5050")
         println("Waiting for players to connect...")
 
         println("\nEnter total number of players in this game (Humans + AIs, 2 to 6):")
@@ -207,7 +207,7 @@ class PlayerFactory {
 
         players += Player(name = hostName, token = hostToken, isAi = false, customColor = hostColor)
 
-        val serverSocket = ServerSocket(5000)
+        val serverSocket = ServerSocket(5050)
         
         for (i in 1..remoteCount) {
             println("Waiting for remote player $i / $remoteCount to connect...")
@@ -298,9 +298,9 @@ class PlayerFactory {
         println("Enter Host IP address (e.g. 192.168.1.42 or 127.0.0.1):")
         print("> ")
         val ip = readln().trim()
-        println("Connecting to $ip on port 5000...")
+        println("Connecting to $ip on port 5050...")
         try {
-            val socket = Socket(ip, 5000)
+            val socket = Socket(ip, 5050)
             val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
             val writer = PrintWriter(socket.getOutputStream(), true)
             println("Connected successfully!")
