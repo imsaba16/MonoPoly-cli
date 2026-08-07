@@ -18,5 +18,15 @@ data class Player(
     var inJail: Boolean = false,
     var jailCards: Int = 0,
     var jailTurns: Int = 0,
-    val personality: AiPersonality = AiPersonality.BALANCED
+    val personality: AiPersonality = AiPersonality.BALANCED,
+    
+    // Custom highlight coloring
+    var customColor: String = "\u001b[0m",
+    
+    // Game stats
+    var statsCashEarned: Int = 1500,
+    var statsRentPaid: Int = 0,
+    var statsRentCollected: Int = 0,
+    var statsTimesInJail: Int = 0,
+    var statsPropertiesMortgaged: Int = 0
 )

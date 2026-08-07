@@ -114,7 +114,31 @@ class MonopolyGame {
         }
 
         println()
-        println("${Color.HEADER}${Color.BOLD}Winner: ${turnManager.winner()?.name}! 🎉${Color.RESET}")
+        println("${Color.HEADER}==================================================${Color.RESET}")
+        println("${Color.HEADER}🏆🏆🏆 GAME OVER 🏆🏆🏆${Color.RESET}")
+        val winner = turnManager.winner()
+        if (winner != null) {
+            println("Winner: ${winner.name}! 🎉")
+        }
+        println()
+        println("${Color.HEADER}=== FINAL LEADERBOARD & STATS ===${Color.RESET}")
+        val sortedPlayers = players.sortedByDescending { p ->
+            if (p.cash < 0) -1 else p.cash + p.properties.sumOf { it.price } + p.properties.sumOf { it.buildingCount * getHouseCost(it) }
+        }
+        sortedPlayers.forEachIndexed { idx, p ->
+            val netWorth = if (p.cash < 0) "BANKRUPT" else "$${p.cash + p.properties.sumOf { it.price } + p.properties.sumOf { it.buildingCount * getHouseCost(it) }}"
+            val status = if (p.isAi) "AI (${p.personality})" else "Human"
+            println("${idx + 1}. ${p.name} ($status)")
+            println("   Net Worth      : ${Color.GOLD}$netWorth${Color.RESET}")
+            println("   Final Cash     : ${Color.CASH}$${if (p.cash < 0) 0 else p.cash}${Color.RESET}")
+            println("   Cash Earned    : ${Color.CASH}$${p.statsCashEarned}${Color.RESET}")
+            println("   Rent Paid      : ${Color.ALERT}$${p.statsRentPaid}${Color.RESET}")
+            println("   Rent Collected : ${Color.CASH}$${p.statsRentCollected}${Color.RESET}")
+            println("   Times in Jail  : ${p.statsTimesInJail}")
+            println("   Mortgaged Props: ${p.statsPropertiesMortgaged}")
+            println()
+        }
+        println("${Color.HEADER}==================================================${Color.RESET}")
     }
 
     private fun playTurn(player: Player) {
@@ -443,6 +467,9 @@ class MonopolyGame {
             if (resolveDebt(player, rent)) {
                 player.cash -= rent
                 owner.cash += rent
+                player.statsRentPaid += rent
+                owner.statsRentCollected += rent
+                owner.statsCashEarned += rent
                 println("${player.name} paid ${Color.CASH}$${rent}${Color.RESET} to ${owner.name}.")
             } else {
                 declareBankruptcy(player, owner)
@@ -594,6 +621,9 @@ class MonopolyGame {
                     if (resolveDebt(player, rent)) {
                         player.cash -= rent
                         owner.cash += rent
+                        player.statsRentPaid += rent
+                        owner.statsRentCollected += rent
+                        owner.statsCashEarned += rent
                         println("${player.name} paid ${Color.CASH}$${rent}${Color.RESET} to ${owner.name}.")
                     } else {
                         declareBankruptcy(player, owner)
@@ -633,6 +663,9 @@ class MonopolyGame {
                     if (resolveDebt(player, rent)) {
                         player.cash -= rent
                         owner.cash += rent
+                        player.statsRentPaid += rent
+                        owner.statsRentCollected += rent
+                        owner.statsCashEarned += rent
                         println("${player.name} paid ${Color.CASH}$${rent}${Color.RESET} to ${owner.name}.")
                     } else {
                         declareBankruptcy(player, owner)
@@ -645,6 +678,8 @@ class MonopolyGame {
     private fun sendToJail(player: Player) {
         player.position = 10
         player.inJail = true
+        player.jailTurns = 0
+        player.statsTimesInJail++
         println("${player.name} was sent directly to ${Color.ALERT}${Color.BOLD}Jail!${Color.RESET}")
     }
 
@@ -750,6 +785,8 @@ class MonopolyGame {
                     val mortgageValue = card.price / 2
                     card.isInMortgage = true
                     player.cash += mortgageValue
+                    player.statsPropertiesMortgaged++
+                    player.statsCashEarned += mortgageValue
                     println("AI ${player.name} mortgaged ${Color.forGroup(card.cardSetType)}${card.name}${Color.RESET} for ${Color.CASH}$${mortgageValue}${Color.RESET}. Cash now: ${Color.CASH}$${player.cash}${Color.RESET}.")
                     if (player.cash >= amountNeeded) {
                         return true
@@ -826,6 +863,8 @@ class MonopolyGame {
                     val mortgageValue = card.price / 2
                     card.isInMortgage = true
                     player.cash += mortgageValue
+                    player.statsPropertiesMortgaged++
+                    player.statsCashEarned += mortgageValue
                     println("You mortgaged ${color}${card.name}${Color.RESET} for ${Color.CASH}$${mortgageValue}${Color.RESET}. Cash now: ${Color.CASH}$${player.cash}${Color.RESET}.")
                 } else if (choice == eligibleToMortgage.size + 1) {
                     break
@@ -1023,6 +1062,8 @@ class MonopolyGame {
                 val valToReceive = card.price / 2
                 card.isInMortgage = true
                 player.cash += valToReceive
+                player.statsPropertiesMortgaged++
+                player.statsCashEarned += valToReceive
                 println("You mortgaged ${color}${card.name}${Color.RESET} and received ${Color.CASH}$${valToReceive}${Color.RESET}!")
             }
         }
@@ -1662,8 +1703,16 @@ class MonopolyGame {
         return Pair(d1, d2)
     }
 
+    private val Player.coloredName: String
+        get() = "${this.customColor}${this.name}${Color.RESET}"
+
     private fun println(message: Any?) {
-        val str = message?.toString() ?: ""
+        var str = message?.toString() ?: ""
+        for (p in players) {
+            if (p.name.isNotEmpty()) {
+                str = str.replace(p.name, p.coloredName)
+            }
+        }
         val isAi = try { turnManager.currentPlayer.isAi } catch(e: Exception) { false }
         if (isAi && str.isNotEmpty() && !str.startsWith("\r")) {
             for (char in str) {
@@ -1674,7 +1723,7 @@ class MonopolyGame {
             kotlin.io.println()
             Thread.sleep(150)
         } else {
-            kotlin.io.println(message)
+            kotlin.io.println(str)
         }
     }
 
