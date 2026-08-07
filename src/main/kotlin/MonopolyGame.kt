@@ -150,6 +150,16 @@ class MonopolyGame {
             }
         }
 
+        if (!player.isAi) {
+            println()
+            println("==================================================")
+            println("🔄 NEXT UP: ${player.name}'s turn (Token: ${player.token})")
+            println("Pass the control/keyboard to ${player.name}.")
+            println("Press ENTER when ${player.name} is ready...")
+            println("==================================================")
+            readln(player)
+        }
+
         if (player != lastPlayer) {
             consecutiveDoubles = 0
             lastPlayer = player
@@ -1299,7 +1309,28 @@ class MonopolyGame {
         println("Evaluating trade...")
         Thread.sleep(1500)
 
-        val accepted = evaluateAiTrade(opponent, player, offeredCard, offeredCash, requestedCard, requestedCash, offeredJailCards, requestedJailCards)
+        val accepted = if (opponent.isAi) {
+            evaluateAiTrade(opponent, player, offeredCard, offeredCash, requestedCard, requestedCash, offeredJailCards, requestedJailCards)
+        } else {
+            opponent.connection.send("\n--- Trade Offer Received from ${player.name} ---")
+            opponent.connection.send("Offered  : ${offerColor}${offeredCard?.name ?: "No property"}${Color.RESET} + ${Color.CASH}$${offeredCash}${Color.RESET} + ${offeredJailCards} Jail Cards")
+            opponent.connection.send("Requested: ${reqColor}${requestedCard?.name ?: "No property"}${Color.RESET} + ${Color.CASH}$${requestedCash}${Color.RESET} + ${requestedJailCards} Jail Cards")
+            opponent.connection.send("Do you accept this trade? (Y/N)")
+            var result = false
+            while (true) {
+                opponent.connection.send("[READ]")
+                val ans = opponent.connection.read().trim().lowercase()
+                if (ans.startsWith("y")) {
+                    result = true
+                    break
+                } else if (ans.startsWith("n")) {
+                    result = false
+                    break
+                }
+                opponent.connection.send("Please enter Y or N.")
+            }
+            result
+        }
         if (accepted) {
             println("${opponent.name} ${Color.CASH}ACCEPTED${Color.RESET} the trade!")
             player.cash -= offeredCash
@@ -1351,22 +1382,49 @@ class MonopolyGame {
                 if (offeredCard.isInMortgage) {
                     val tax = (offeredCard.price * 0.10).toInt()
                     val color = Color.forGroup(offeredCard.cardSetType)
-                    println("AI ${opponent.name} received mortgaged property ${color}${offeredCard.name}${Color.RESET}. Paid 10% transfer tax: $${tax}.")
-                    if (resolveDebt(opponent, tax)) {
-                        opponent.cash -= tax
-                        val cost = offeredCard.price / 2
-                        val safety = when (opponent.personality) {
-                            model.AiPersonality.AGGRESSIVE -> 50
-                            model.AiPersonality.CONSERVATIVE -> 300
-                            model.AiPersonality.BALANCED -> 150
-                        }
-                        if (opponent.cash - cost >= safety) {
-                            opponent.cash -= cost
-                            offeredCard.isInMortgage = false
-                            println("AI ${opponent.name} chose to unmortgage ${color}${offeredCard.name}${Color.RESET} immediately.")
+                    if (opponent.isAi) {
+                        println("AI ${opponent.name} received mortgaged property ${color}${offeredCard.name}${Color.RESET}. Paid 10% transfer tax: $${tax}.")
+                        if (resolveDebt(opponent, tax)) {
+                            opponent.cash -= tax
+                            val cost = offeredCard.price / 2
+                            val safety = when (opponent.personality) {
+                                model.AiPersonality.AGGRESSIVE -> 50
+                                model.AiPersonality.CONSERVATIVE -> 300
+                                model.AiPersonality.BALANCED -> 150
+                            }
+                            if (opponent.cash - cost >= safety) {
+                                opponent.cash -= cost
+                                offeredCard.isInMortgage = false
+                                println("AI ${opponent.name} chose to unmortgage ${color}${offeredCard.name}${Color.RESET} immediately.")
+                            }
+                        } else {
+                            declareBankruptcy(opponent, null)
                         }
                     } else {
-                        declareBankruptcy(opponent, null)
+                        opponent.connection.send("You received mortgaged property ${color}${offeredCard.name}${Color.RESET}. 10% transfer tax due: ${Color.ALERT}$${tax}${Color.RESET}")
+                        if (resolveDebt(opponent, tax)) {
+                            opponent.cash -= tax
+                            opponent.connection.send("Paid $${tax} transfer tax. Would you like to unmortgage it immediately for an additional ${Color.CASH}$${offeredCard.price / 2}${Color.RESET}? (Y/N)")
+                            while (true) {
+                                opponent.connection.send("[READ]")
+                                val ans = opponent.connection.read().trim().lowercase()
+                                if (ans.startsWith("y")) {
+                                    if (opponent.cash >= offeredCard.price / 2) {
+                                        opponent.cash -= offeredCard.price / 2
+                                        offeredCard.isInMortgage = false
+                                        opponent.connection.send("You unmortgaged ${color}${offeredCard.name}${Color.RESET}!")
+                                    } else {
+                                        opponent.connection.send("Insufficient cash to unmortgage immediately.")
+                                    }
+                                    break
+                                } else if (ans.startsWith("n")) {
+                                    break
+                                }
+                                opponent.connection.send("Please enter Y or N.")
+                            }
+                        } else {
+                            declareBankruptcy(opponent, null)
+                        }
                     }
                 }
             }
@@ -1478,7 +1536,7 @@ class MonopolyGame {
                 println("Enter bid amount (must be >= ${Color.CASH}$${nextMinBid}${Color.RESET}, or 0 to Pass):")
                 while (true) {
                     print("> ")
-                    val input = readln().trim().toIntOrNull()
+                    val input = readln(bidder).trim().toIntOrNull()
                     if (input == null) {
                         println("Please enter a valid number.")
                         continue
@@ -1721,6 +1779,11 @@ class MonopolyGame {
                 str = str.replace(p.name, p.coloredName)
             }
         }
+        for (p in players) {
+            if (p.connection.socket != null) {
+                p.connection.send(str)
+            }
+        }
         val isAi = try { turnManager.currentPlayer.isAi } catch(e: Exception) { false }
         if (isAi && str.isNotEmpty() && !str.startsWith("\r")) {
             for (char in str) {
@@ -1737,10 +1800,27 @@ class MonopolyGame {
 
     private fun println() {
         kotlin.io.println()
+        for (p in players) {
+            if (p.connection.socket != null) {
+                p.connection.send("")
+            }
+        }
         val isAi = try { turnManager.currentPlayer.isAi } catch(e: Exception) { false }
         if (isAi) {
             Thread.sleep(150)
         }
+    }
+
+    private fun readln(): String {
+        val p = try { turnManager.currentPlayer } catch (e: Exception) { players.first() }
+        return readln(p)
+    }
+
+    private fun readln(player: Player): String {
+        if (player.connection.socket != null) {
+            player.connection.send("[READ]")
+        }
+        return player.connection.read()
     }
 
     private fun determineTurnOrder() {
@@ -1761,7 +1841,7 @@ class MonopolyGame {
                 Thread.sleep(300)
             } else {
                 println("• Press ${Color.BOLD}Enter${Color.RESET} to roll for your turn order...")
-                readln()
+                readln(p)
                 val r1 = (1..6).random()
                 val r2 = (1..6).random()
                 val total = r1 + r2
@@ -1801,7 +1881,7 @@ class MonopolyGame {
         }
         println("${Color.HEADER}========================${Color.RESET}")
         println("Press ${Color.BOLD}Enter${Color.RESET} to start the game...")
-        readln()
+        readln(sortedOrder.first { !it.isAi })
         
         turnManager.reorderPlayers(sortedOrder)
     }

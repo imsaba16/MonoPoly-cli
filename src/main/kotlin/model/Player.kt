@@ -1,6 +1,7 @@
 package model
 
 import constants.PlayerToken
+import network.PlayerConnection
 
 enum class AiPersonality {
     AGGRESSIVE,
@@ -29,5 +30,8 @@ data class Player(
     var statsRentPaid: Int = 0,
     var statsRentCollected: Int = 0,
     var statsTimesInJail: Int = 0,
-    var statsPropertiesMortgaged: Int = 0
+    var statsPropertiesMortgaged: Int = 0,
+
+    // Networking
+    var connection: PlayerConnection = PlayerConnection()
 )
