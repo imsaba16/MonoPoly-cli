@@ -1,67 +1,50 @@
 package rules
 
 import model.BoardSpace
+import model.Card
 
-class BoardRules {
-
-    private val cards = CardRules().cardList().associateBy { it.name }
+class BoardRules(private val cards: List<Card>) {
 
     fun board(): List<BoardSpace> = listOf(
-
-        BoardSpace.Go,
-
-        BoardSpace.Property(cards.getValue("Guwahati")),
-        BoardSpace.CommunityChest,
-        BoardSpace.Property(cards.getValue("Bhubaneshwar")),
-        BoardSpace.Tax(200),
-
-        BoardSpace.Property(cards.getValue("Chennai Central")),
-
-        BoardSpace.Property(cards.getValue("Panaji")),
-        BoardSpace.Chance,
-        BoardSpace.Property(cards.getValue("Agra")),
-        BoardSpace.Property(cards.getValue("Vadodara")),
-
-        BoardSpace.Jail,
-
-        BoardSpace.Property(cards.getValue("Ludhiana")),
-        BoardSpace.Property(cards.getValue("Electric Company")),
-        BoardSpace.Property(cards.getValue("Patna")),
-        BoardSpace.Property(cards.getValue("Bhopal")),
-
-        BoardSpace.Property(cards.getValue("Howrah")),
-
-        BoardSpace.Property(cards.getValue("Indore")),
-        BoardSpace.CommunityChest,
-        BoardSpace.Property(cards.getValue("Nagpur")),
-        BoardSpace.Property(cards.getValue("Kochi")),
-
-        BoardSpace.FreeParking,
-
-        BoardSpace.Property(cards.getValue("Lucknow")),
-        BoardSpace.Chance,
-        BoardSpace.Property(cards.getValue("Chandigarh")),
-        BoardSpace.Property(cards.getValue("Jaipur")),
-
-        BoardSpace.Property(cards.getValue("New Delhi")),
-
-        BoardSpace.Property(cards.getValue("Pune")),
-        BoardSpace.Property(cards.getValue("Hyderabad")),
-        BoardSpace.Property(cards.getValue("Water Works")),
-        BoardSpace.Property(cards.getValue("Ahmedabad")),
-
-        BoardSpace.GoToJail,
-
-        BoardSpace.Property(cards.getValue("Kolkata")),
-        BoardSpace.Property(cards.getValue("Chennai")),
-        BoardSpace.CommunityChest,
-        BoardSpace.Property(cards.getValue("Bengaluru")),
-
-        BoardSpace.Property(cards.getValue("Chhatrapati Shivaji Terminus")),
-
-        BoardSpace.Chance,
-        BoardSpace.Property(cards.getValue("Delhi")),
-        BoardSpace.Tax(100), // Luxury Tax
-        BoardSpace.Property(cards.getValue("Mumbai"))
+        BoardSpace.Go,                  // 0
+        BoardSpace.Property(cards[0]),  // 1 (Brown 1)
+        BoardSpace.CommunityChest,      // 2
+        BoardSpace.Property(cards[1]),  // 3 (Brown 2)
+        BoardSpace.Tax(200),            // 4
+        BoardSpace.Property(cards[22]), // 5 (Railroad 1)
+        BoardSpace.Property(cards[2]),  // 6 (Light Blue 1)
+        BoardSpace.Chance,              // 7
+        BoardSpace.Property(cards[3]),  // 8 (Light Blue 2)
+        BoardSpace.Property(cards[4]),  // 9 (Light Blue 3)
+        BoardSpace.Jail,                // 10
+        BoardSpace.Property(cards[5]),  // 11 (Pink 1)
+        BoardSpace.Property(cards[26]), // 12 (Utility 1 - Electric)
+        BoardSpace.Property(cards[6]),  // 13 (Pink 2)
+        BoardSpace.Property(cards[7]),  // 14 (Pink 3)
+        BoardSpace.Property(cards[23]), // 15 (Railroad 2)
+        BoardSpace.Property(cards[8]),  // 16 (Orange 1)
+        BoardSpace.CommunityChest,      // 17
+        BoardSpace.Property(cards[9]),  // 18 (Orange 2)
+        BoardSpace.Property(cards[10]), // 19 (Orange 3)
+        BoardSpace.FreeParking,         // 20
+        BoardSpace.Property(cards[11]), // 21 (Red 1)
+        BoardSpace.Chance,              // 22
+        BoardSpace.Property(cards[12]), // 23 (Red 2)
+        BoardSpace.Property(cards[13]), // 24 (Red 3)
+        BoardSpace.Property(cards[24]), // 25 (Railroad 3)
+        BoardSpace.Property(cards[14]), // 26 (Yellow 1)
+        BoardSpace.Property(cards[15]), // 27 (Yellow 2)
+        BoardSpace.Property(cards[27]), // 28 (Utility 2 - Water)
+        BoardSpace.Property(cards[16]), // 29 (Yellow 3)
+        BoardSpace.GoToJail,            // 30
+        BoardSpace.Property(cards[17]), // 31 (Green 1)
+        BoardSpace.Property(cards[18]), // 32 (Green 2)
+        BoardSpace.CommunityChest,      // 33
+        BoardSpace.Property(cards[19]), // 34 (Green 3)
+        BoardSpace.Property(cards[25]), // 35 (Railroad 4)
+        BoardSpace.Chance,              // 36
+        BoardSpace.Property(cards[20]), // 37 (Blue 1)
+        BoardSpace.Tax(100),            // 38 (Luxury Tax)
+        BoardSpace.Property(cards[21])  // 39 (Blue 2)
     )
 }

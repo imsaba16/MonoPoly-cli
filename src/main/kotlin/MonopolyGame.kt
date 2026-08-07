@@ -42,9 +42,9 @@ object Color {
 
 class MonopolyGame {
 
-    private val cards = CardRules().cardList()
-
-    private val board = BoardRules().board()
+    private var selectedTheme = constants.BoardTheme.INDIA
+    private var cards: List<Card> = emptyList()
+    private var board: List<BoardSpace> = emptyList()
 
     private val chanceDeck = ChancesRules()
         .chanceList()
@@ -73,6 +73,10 @@ class MonopolyGame {
 
     fun start() {
         println("${Color.HEADER}${Color.BOLD}=== Monopoly ===${Color.RESET}")
+        chooseBoardTheme()
+        cards = CardRules(selectedTheme).cardList()
+        board = BoardRules(cards).board()
+
         println("Select Game Mode:")
         println("1. Standard Monopoly Rules")
         println("2. Short Game Rules (3 random properties dealt, hotels require only 3 houses)")
@@ -1743,5 +1747,23 @@ class MonopolyGame {
         readln()
         
         turnManager.reorderPlayers(sortedOrder)
+    }
+
+    private fun chooseBoardTheme() {
+        println()
+        println("${Color.HEADER}🗺️ Select Board Location Theme:${Color.RESET}")
+        constants.BoardTheme.values().forEachIndexed { idx, theme ->
+            println("${idx + 1}. ${theme.displayName}")
+        }
+        while (true) {
+            print("> ")
+            val choice = readln().trim().toIntOrNull()
+            if (choice != null && choice in 1..constants.BoardTheme.values().size) {
+                selectedTheme = constants.BoardTheme.values()[choice - 1]
+                println("Selected Theme: ${Color.BOLD}${selectedTheme.displayName}${Color.RESET}")
+                break
+            }
+            println("Invalid selection. Please choose a number from 1 to ${constants.BoardTheme.values().size}.")
+        }
     }
 }
